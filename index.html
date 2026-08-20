@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lab Equipment Booking System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Poppins:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ============ TOP BAR ============ -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-icon">🔬</span>
+      <span>Lab Equipment Booking System</span>
+    </div>
+
+    <div class="topbar-right">
+      <!-- Theme switcher -->
+      <div class="theme-switch" id="themeSwitch">
+        <button class="theme-btn" data-theme="solstice" title="Solstice (light)">☀️</button>
+        <button class="theme-btn" data-theme="nebula" title="Nebula (dark)">🌙</button>
+        <button class="theme-btn" data-theme="blackout" title="Blackout (cyberpunk)">⚡</button>
+      </div>
+
+      <!-- This bit only shows once someone is logged in -->
+      <div id="userBar" class="user-bar hidden">
+        <span id="welcomeText"></span>
+        <button id="logoutBtn" class="btn btn-outline">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page">
+
+    <!-- ============ AUTH SECTION (login + register, built into the page) ============ -->
+    <section id="authSection" class="auth-section">
+      <div class="auth-bg"><span class="blob blob-1"></span><span class="blob blob-2"></span><span class="blob blob-3"></span></div>
+
+      <div class="auth-card">
+        <div class="auth-toggle">
+          <button type="button" id="showLoginBtn" class="auth-toggle-btn active">Log In</button>
+          <button type="button" id="showRegisterBtn" class="auth-toggle-btn">Register</button>
+        </div>
+
+        <!-- ---- LOGIN ---- -->
+        <div id="loginPanel" class="auth-panel active">
+          <h1>Welcome back</h1>
+          <p class="muted">Log in to manage or book laboratory equipment.</p>
+
+          <form id="loginForm">
+            <label for="loginEmail">Email</label>
+            <input type="email" id="loginEmail" placeholder="you@college.edu" required>
+
+            <label for="loginPassword">Password</label>
+            <input type="password" id="loginPassword" placeholder="Enter password" required>
+
+            <button type="submit" class="btn btn-primary">Log In</button>
+            <p id="loginError" class="error hidden"></p>
+          </form>
+        </div>
+
+        <!-- ---- REGISTER ---- -->
+        <div id="registerPanel" class="auth-panel">
+          <h1>Create an account</h1>
+          <p class="muted">Register as a student to book equipment, or as an admin to manage it.</p>
+
+          <form id="registerForm">
+            <label for="regUsername">Username</label>
+            <input type="text" id="regUsername" placeholder="How you'll appear to others" required>
+
+            <label for="regEmail">Email</label>
+            <input type="email" id="regEmail" placeholder="you@college.edu" required>
+
+            <label for="regPassword">Password</label>
+            <input type="password" id="regPassword" placeholder="At least 6 characters" minlength="6" required>
+
+            <label>Register as</label>
+            <div class="role-toggle">
+              <button type="button" class="role-btn active" data-role="student">🎓 Student</button>
+              <button type="button" class="role-btn" data-role="admin">🛠️ Admin</button>
+            </div>
+            <input type="hidden" id="regRole" value="student">
+
+            <div id="secretKeyGroup" class="hidden">
+              <label for="regSecretKey">Admin secret key</label>
+              <input type="password" id="regSecretKey" placeholder="Ask your lab administrator for this">
+            </div>
+
+            <button type="submit" class="btn btn-primary">Create Account</button>
+            <p id="registerError" class="error hidden"></p>
+            <p id="registerSuccess" class="success hidden"></p>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ADMIN DASHBOARD ============ -->
+    <section id="adminSection" class="dashboard hidden">
+      <nav class="tabs">
+        <button class="tab-btn active" data-tab="manageEquipment">Manage Equipment</button>
+        <button class="tab-btn" data-tab="allBookings">All Bookings</button>
+        <button class="tab-btn" data-tab="equipmentRequests">Equipment Requests</button>
+      </nav>
+
+      <!-- Manage Equipment tab -->
+      <div id="manageEquipment" class="tab-panel active">
+        <div class="panel-head">
+          <h2>Equipment Inventory</h2>
+          <button id="showAddFormBtn" class="btn btn-primary">+ Add Equipment</button>
+        </div>
+
+        <form id="equipmentForm" class="inline-form hidden">
+          <input type="hidden" id="equipmentId">
+          <div class="form-grid">
+            <div>
+              <label for="eqName">Name</label>
+              <input type="text" id="eqName" required>
+            </div>
+            <div>
+              <label for="eqCategory">Category</label>
+              <input type="text" id="eqCategory" required>
+            </div>
+            <div>
+              <label for="eqQuantity">Quantity available</label>
+              <input type="number" id="eqQuantity" min="0" required>
+            </div>
+            <div>
+              <label for="eqDuration">Slot duration (minutes)</label>
+              <input type="number" id="eqDuration" min="5" step="5" required>
+            </div>
+          </div>
+          <label for="eqDescription">Description</label>
+          <textarea id="eqDescription" rows="2" required></textarea>
+
+          <!-- ===== Slot picker lives right here in the same form ===== -->
+          <div class="slot-editor">
+            <label>Bookable time slots <span class="muted">(09:00–18:00, based on the duration above — click to toggle)</span></label>
+            <div id="slotGrid" class="slot-grid"></div>
+            <div class="custom-slot-row">
+              <input type="time" id="customSlotInput" step="300">
+              <button type="button" id="addCustomSlotBtn" class="btn btn-outline btn-small">+ Add custom slot</button>
+              <span id="slotCount" class="slot-count">0 slots selected</span>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save</button>
+            <button type="button" id="cancelEquipmentFormBtn" class="btn btn-outline">Cancel</button>
+          </div>
+        </form>
+
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Name</th><th>Category</th><th>Qty</th><th>Duration</th><th>Slots</th><th>Description</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="equipmentTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- All Bookings tab -->
+      <div id="allBookings" class="tab-panel">
+        <h2>All Bookings</h2>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr><th>Student</th><th>Equipment</th><th>Date</th><th>Time</th><th>Status</th></tr>
+            </thead>
+            <tbody id="allBookingsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Equipment Requests tab (student suggestions, reviewed by admins) -->
+      <div id="equipmentRequests" class="tab-panel">
+        <div class="panel-head">
+          <h2>Equipment Requests</h2>
+          <span class="muted small">Requests students submitted for equipment that isn't in the inventory yet.</span>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr><th>Student</th><th>Requested Item</th><th>Category</th><th>Qty</th><th>Reason / Notes</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="equipmentRequestsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ STUDENT DASHBOARD ============ -->
+    <section id="studentSection" class="dashboard hidden">
+      <nav class="tabs">
+        <button class="tab-btn active" data-tab="browseEquipment">Available Equipment</button>
+        <button class="tab-btn" data-tab="myBookings">My Bookings</button>
+        <button class="tab-btn" data-tab="requestEquipment">Request Equipment</button>
+      </nav>
+
+      <!-- Browse & book equipment -->
+      <div id="browseEquipment" class="tab-panel active">
+        <h2>Available Equipment</h2>
+        <div id="equipmentCards" class="card-grid"></div>
+      </div>
+
+      <!-- My bookings -->
+      <div id="myBookings" class="tab-panel">
+        <h2>My Bookings</h2>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr><th>Equipment</th><th>Date</th><th>Time</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="myBookingsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Request new equipment -->
+      <div id="requestEquipment" class="tab-panel">
+        <h2>Request New Equipment</h2>
+        <p class="muted">Can't find what you need above? Tell us what to add and an admin will review it.</p>
+
+        <form id="equipmentRequestForm" class="inline-form">
+          <div class="form-grid">
+            <div>
+              <label for="reqName">Equipment name</label>
+              <input type="text" id="reqName" placeholder="e.g. Digital Storage Oscilloscope" required>
+            </div>
+            <div>
+              <label for="reqCategory">Category</label>
+              <input type="text" id="reqCategory" placeholder="e.g. Electronics">
+            </div>
+            <div>
+              <label for="reqQuantity">Quantity needed</label>
+              <input type="number" id="reqQuantity" min="1" value="1">
+            </div>
+          </div>
+          <label for="reqDescription">Why do you need it? / Notes for the admin</label>
+          <textarea id="reqDescription" rows="3" placeholder="What experiment or course is this for?" required></textarea>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Submit Request</button>
+          </div>
+          <p id="equipmentRequestError" class="error hidden"></p>
+          <p id="equipmentRequestSuccess" class="success hidden"></p>
+        </form>
+
+        <h3>My Requests</h3>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr><th>Equipment</th><th>Category</th><th>Qty</th><th>Reason / Notes</th><th>Status</th></tr>
+            </thead>
+            <tbody id="myEquipmentRequestsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ============ BOOKING MODAL (movie-ticket style slot picker) ============ -->
+  <div id="bookingModal" class="modal-overlay hidden">
+    <div class="modal-box booking-modal-box">
+      <h3 id="bookingEquipmentName"></h3>
+      <p class="muted">Pick a date, then pick an open time slot below.</p>
+      <form id="bookingForm">
+        <input type="hidden" id="bookingEquipmentId">
+        <input type="hidden" id="bookingSelectedTime">
+        <label for="bookingDate">Date</label>
+        <input type="date" id="bookingDate" required>
+
+        <div id="bookingSlotArea" class="slot-area">
+          <p class="muted small">Choose a date to see available slots.</p>
+        </div>
+
+        <p id="bookingError" class="error hidden"></p>
+        <div class="form-actions">
+          <button type="submit" id="confirmBookingBtn" class="btn btn-primary" disabled>Confirm Booking</button>
+          <button type="button" id="closeBookingModalBtn" class="btn btn-outline">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============ LIVE SESSION SCREEN (demo experiment simulator) ============ -->
+  <div id="sessionOverlay" class="modal-overlay hidden">
+    <div class="session-box">
+
+      <!-- Active session view -->
+      <div id="sessionActive" class="session-active">
+        <div class="session-header">
+          <div>
+            <span class="tag">Live Session</span>
+            <h3 id="sessionEquipmentName"></h3>
+          </div>
+          <div class="session-timer" id="sessionTimer">00:00</div>
+        </div>
+
+        <div class="session-panel">
+          <div class="readout-row">
+            <div class="readout">
+              <span class="readout-label">Voltage</span>
+              <span class="readout-value" id="readoutVoltage">0.00 V</span>
+            </div>
+            <div class="readout">
+              <span class="readout-label">Frequency</span>
+              <span class="readout-value" id="readoutFrequency">0.00 Hz</span>
+            </div>
+            <div class="readout">
+              <span class="readout-label">Signal</span>
+              <span class="readout-value" id="readoutSignal">0.00 A</span>
+            </div>
+          </div>
+
+          <div class="session-waveform">
+            <svg id="waveformSvg" viewBox="0 0 400 80" preserveAspectRatio="none"><polyline id="waveformLine" points="" /></svg>
+          </div>
+
+          <div class="session-controls">
+            <button type="button" class="control-btn toggle-btn active" id="powerToggle">⏻ Power</button>
+            <button type="button" class="control-btn toggle-btn active" id="calibrateToggle">🎛️ Calibrated</button>
+            <div class="control-slider">
+              <label for="voltageSlider">Voltage</label>
+              <input type="range" id="voltageSlider" min="0" max="100" value="50">
+            </div>
+            <div class="control-slider">
+              <label for="freqSlider">Frequency</label>
+              <input type="range" id="freqSlider" min="0" max="100" value="30">
+            </div>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" id="endSessionBtn" class="btn btn-danger">End Session</button>
+        </div>
+      </div>
+
+      <!-- End-of-session summary view -->
+      <div id="sessionEnd" class="session-end hidden">
+        <div class="session-end-icon">✅</div>
+        <h3>Session Completed</h3>
+        <p class="muted">Nice work — here's a quick summary of your session.</p>
+        <div class="session-summary" id="sessionSummary"></div>
+        <button type="button" id="backToDashboardBtn" class="btn btn-primary">Back to Dashboard</button>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
